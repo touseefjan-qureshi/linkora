@@ -9,11 +9,7 @@ import React from 'react'
 function page() {
   return (
     <div>
-      <Navbar/>
-      <Hero/>
-      <Footer/>
-      
-      <AuthModal/>
+      <HomePageClient/>
     </div>
   )
 }
