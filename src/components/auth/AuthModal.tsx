@@ -1,9 +1,10 @@
 "use client";
-
+import { signIn } from "next-auth/react";
 import { motion, AnimatePresence } from "motion/react";
 
 import { X } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 
 type AuthModalProps = {
@@ -19,39 +20,92 @@ export default function AuthModal({ mode, onClose, onLogin, onSignup }: AuthModa
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+    const router = useRouter();
 
-                const handleSignup = async () => {
+    const handleSignup = async () => {
+        try {
+            setIsLoading(true);
+           
+
+            const response = await fetch("/api/auth/signup", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    firstName,
+                    lastName,
+                    email,
+                    password,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                alert("Account created successfully!");
+            } else {
+                alert(data.message);
+            }
+
+        } catch (error) {
+            console.error("Signup error:", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+//     const handleLogin = async () => {
+//   try {
+//     setIsLoading(true);
+
+//     const response = await fetch("/api/auth/login", {
+//       method: "POST",
+//       headers: {
+//         "Content-Type": "application/json",
+//       },
+//       body: JSON.stringify({
+//         email,
+//         password,
+//       }),
+//     });
+
+//     const data = await response.json();
+
+//     if (response.ok) {
+//       alert("Login successful!");
+//     } else {
+//       alert(data.message);
+//     }
+//   } catch (error) {
+//     console.error("Login error:", error);
+//   } finally {
+//     setIsLoading(false);
+//   }
+// };
+    
+   const handleLogin = async () => {
   try {
     setIsLoading(true);
+ 
+    const result = await signIn("credentials", {
+  email,
+  password,
+  redirect: false,
+});
 
-    const response = await fetch("/api/auth/signup", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        firstName,
-        lastName,
-        email,
-        password,
-      }),
-    });
-
-    const data = await response.json();
-
-    if (response.ok) {
-      alert("Account created successfully!");
-    } else {
-      alert(data.message);
-    }
-
+if (result?.ok) {
+  router.push("/chat");
+  router.refresh();
+} else {
+  console.log("Login failed:", result?.error);
+}
   } catch (error) {
-    console.error("Signup error:", error);
+    console.error("Login error:", error);
   } finally {
     setIsLoading(false);
   }
 };
-
+    
 
 
     return (
@@ -188,15 +242,15 @@ export default function AuthModal({ mode, onClose, onLogin, onSignup }: AuthModa
                     </div>
                 )}
                 <button
-                    onClick={isLogin ? onLogin : handleSignup}
+                    onClick={isLogin ? handleLogin : handleSignup}
                     type="button"
                     className="mt-6 w-full rounded-lg bg-blue-600 py-3 font-semibold text-white transition-colors hover:bg-blue-700 active:scale-[0.98]"
                 >
-                   {isLoading
-    ? "Creating Account..."
-    : isLogin
-        ? "Login"
-        : "Create Account"}
+                    {isLoading
+                        ? "Creating Account..."
+                        : isLogin
+                            ? "Login"
+                            : "Create Account"}
                 </button>
                 {isLogin && (
                     <div className="mt-6 text-center">
@@ -204,8 +258,8 @@ export default function AuthModal({ mode, onClose, onLogin, onSignup }: AuthModa
                             Don't have an account?{" "}
                             <button
                                 onClick={onSignup}
-                               
-                                
+
+
                                 type="button"
                                 className="font-semibold text-blue-600 transition-colors hover:text-blue-800"
                             >
