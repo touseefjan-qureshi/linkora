@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -35,12 +35,25 @@ const settingsItems = [
 
 type SettingsSection = (typeof settingsItems)[number]["id"];
 
+type User = {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+};
+
 const SettingsPage = () => {
   const [activeSection, setActiveSection] =
     useState<SettingsSection>("account");
 
-  const [name, setName] = useState("Jan Apex");
-  const [email, setEmail] = useState("user@example.com");
+  // Current logged-in user
+  const [user, setUser] = useState<User | null>(null);
+  const [loadingUser, setLoadingUser] = useState(true);
+  const [userError, setUserError] = useState("");
+
+  // Editable account information
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
 
   const [onlineStatus, setOnlineStatus] = useState(true);
   const [lastSeen, setLastSeen] = useState(true);
@@ -62,7 +75,49 @@ const SettingsPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [saved, setSaved] = useState(false);
 
+  // Fetch the currently logged-in user's information
+  useEffect(() => {
+    const fetchCurrentUser = async () => {
+      try {
+        setLoadingUser(true);
+        setUserError("");
+
+        const response = await fetch("/api/users/me");
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success || !data.user) {
+          throw new Error(data.message || "Unable to load user profile.");
+        }
+
+        const currentUser: User = data.user;
+
+        setUser(currentUser);
+
+        setName(
+          `${currentUser.firstName} ${currentUser.lastName}`.trim()
+        );
+
+        setEmail(currentUser.email);
+      } catch (error) {
+        console.error("Fetch Current User Error:", error);
+
+        setUserError(
+          error instanceof Error
+            ? error.message
+            : "Something went wrong."
+        );
+      } finally {
+        setLoadingUser(false);
+      }
+    };
+
+    fetchCurrentUser();
+  }, []);
+
   const handleSave = () => {
+    // This currently saves only the UI state.
+    // A profile update API is required to save changes in MongoDB.
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
   };
@@ -143,57 +198,71 @@ const SettingsPage = () => {
               <h2 className="text-lg font-bold text-slate-900">
                 Account settings
               </h2>
+
               <p className="mt-1 text-sm text-slate-500">
                 Manage your personal account information.
               </p>
             </div>
 
-            <div className="flex items-center gap-4 rounded-2xl bg-slate-50 p-5">
-              <Avatar
-                name={name}
-                initials="JA"
-                size="xl"
-              />
+            {loadingUser ? (
+              <p className="text-sm text-slate-500">
+                Loading your profile...
+              </p>
+            ) : userError ? (
+              <p className="text-sm text-red-600">
+                {userError}
+              </p>
+            ) : user ? (
+              <>
+                <div className="flex items-center gap-4 rounded-2xl bg-slate-50 p-5">
+                  <Avatar
+                    name={name}
+                    initials={`${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()}
+                    size="xl"
+                  />
 
-              <div>
-                <h3 className="font-semibold text-slate-800">
-                  {name}
-                </h3>
-                <p className="mt-1 text-xs text-slate-500">
-                  Linkora account
-                </p>
+                  <div>
+                    <h3 className="font-semibold text-slate-800">
+                      {name}
+                    </h3>
 
-                <Link
-                  href="/profile/1"
-                  className="mt-2 inline-block text-xs font-semibold text-[#334E70] hover:underline"
+                    <p className="mt-1 text-xs text-slate-500">
+                      Linkora account
+                    </p>
+
+                    <Link
+                      href={`/profile/${user._id}`}
+                      className="mt-2 inline-block text-xs font-semibold text-[#334E70] hover:underline"
+                    >
+                      View profile
+                    </Link>
+                  </div>
+                </div>
+
+                <InputField
+                  label="Full name"
+                  value={name}
+                  onChange={setName}
+                  placeholder="Your full name"
+                />
+
+                <InputField
+                  label="Email address"
+                  value={email}
+                  onChange={setEmail}
+                  placeholder="Your email"
+                  type="email"
+                />
+
+                <button
+                  onClick={handleSave}
+                  className="flex items-center gap-2 rounded-xl bg-[#334E70] px-5 py-3 text-sm font-semibold text-white hover:bg-[#253247]"
                 >
-                  View profile
-                </Link>
-              </div>
-            </div>
-
-            <InputField
-              label="Full name"
-              value={name}
-              onChange={setName}
-              placeholder="Your full name"
-            />
-
-            <InputField
-              label="Email address"
-              value={email}
-              onChange={setEmail}
-              placeholder="Your email"
-              type="email"
-            />
-
-            <button
-              onClick={handleSave}
-              className="flex items-center gap-2 rounded-xl bg-[#334E70] px-5 py-3 text-sm font-semibold text-white hover:bg-[#253247]"
-            >
-              <Save size={17} />
-              Save account
-            </button>
+                  <Save size={17} />
+                  Save account
+                </button>
+              </>
+            ) : null}
           </div>
         );
 
@@ -484,7 +553,6 @@ const SettingsPage = () => {
   return (
     <main className="min-h-screen bg-[#F1F5F9] p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-6xl">
-
         <Link
           href="/chat"
           className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-[#334E70]"
@@ -504,7 +572,6 @@ const SettingsPage = () => {
         </div>
 
         <div className="grid items-start gap-6 lg:grid-cols-[250px_1fr]">
-
           {/* Settings navigation */}
           <aside className="rounded-2xl border border-slate-200 bg-white p-3">
             <div className="mb-4 px-3 pt-2">
@@ -567,8 +634,6 @@ const SettingsPage = () => {
   );
 };
 
-const MessageIcon = () => (
-  <Bell size={23} />
-);
+const MessageIcon = () => <Bell size={23} />;
 
 export default SettingsPage;

@@ -14,7 +14,7 @@ import {
 
 type ChatHeaderProps = {
   user: {
-    id: number;
+    id: string;
     name: string;
     online: boolean;
     initials: string;

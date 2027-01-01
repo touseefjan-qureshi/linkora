@@ -12,14 +12,16 @@ type MongooseCache = {
   promise: Promise<typeof mongoose> | null;
 };
 
-let cached = global.mongoose;
+declare global {
+  var mongoose: MongooseCache | undefined;
+}
 
-if (!cached) {
-  cached = global.mongoose = {
+const cached: MongooseCache =
+  globalThis.mongoose ??
+  (globalThis.mongoose = {
     conn: null,
     promise: null,
-  };
-}
+  });
 
 export async function connectDB() {
   if (cached.conn) {
@@ -30,8 +32,11 @@ export async function connectDB() {
     cached.promise = mongoose.connect(MONGODB_URI);
   }
 
-  cached.conn = await cached.promise;
-
-  return cached.conn;
+  try {
+    cached.conn = await cached.promise;
+    return cached.conn;
+  } catch (error) {
+    cached.promise = null;
+    throw error;
+  }
 }
-

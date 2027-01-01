@@ -1,5 +1,6 @@
 
 "use client";
+
 import Avatar from "../common/Avatar";
 import Image from "next/image";
 import { useState } from "react";
@@ -11,11 +12,18 @@ import {
   UsersRound,
   Bell,
   Settings,
-  UserRound,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
+
+type SidebarProps = {
+  user: {
+    firstName: string;
+    lastName: string;
+    email: string;
+  };
+};
 
 const navItems = [
   { name: "Chats", icon: MessageCircle },
@@ -24,9 +32,13 @@ const navItems = [
   { name: "Notifications", icon: Bell },
 ];
 
-const Sidebar = () => {
+const Sidebar = ({ user }: SidebarProps) => {
   const [activeItem, setActiveItem] = useState("Chats");
   const [collapsed, setCollapsed] = useState(false);
+
+  const fullName = `${user.firstName} ${user.lastName}`;
+  const initials =
+    `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase();
 
   return (
     <motion.aside
@@ -43,13 +55,13 @@ const Sidebar = () => {
             className="flex items-center gap-2"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#253247] text-white">
-             <Image
-  src="/linkoralogo.png"
-  alt="Linkora"
-  width={24}
-  height={24}
-  className="object-contain"
-/>
+              <Image
+                src="/linkoralogo.png"
+                alt="Linkora"
+                width={24}
+                height={24}
+                className="object-contain"
+              />
             </div>
 
             <span className="text-lg font-bold tracking-tight text-[#253247]">
@@ -119,45 +131,29 @@ const Sidebar = () => {
 
       {/* Bottom Navigation */}
       <div className="space-y-2 border-t border-slate-100 px-3 py-4">
-
-        <button
-          type="button"
-          onClick={() => setActiveItem("Settings")}
-          className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
-            activeItem === "Settings"
-              ? "bg-[#253247] text-white"
-              : "text-slate-500 hover:bg-slate-100 hover:text-[#253247]"
-          }`}
+        <Link
+          href="/settings"
+          className="flex items-center gap-3 rounded-xl px-3 py-3 text-slate-600 transition hover:bg-slate-100"
         >
-         <Link
-  href="/settings"
-  className="flex items-center gap-3 rounded-xl px-3 py-3 text-slate-600 transition hover:bg-slate-100"
->
-  <Settings size={19} />
-  <span>Settings</span>
-</Link>
-         
-          
-        </button>
+          <Settings size={19} />
+          {!collapsed && <span>Settings</span>}
+        </Link>
 
         {/* User Profile */}
         <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-2">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#334E70] text-xs font-bold text-white">
-            JA
-            <Avatar
-  name="Your Profile"
-  initials="JA"
-  size="md"
-/>
-          </div>
+          <Avatar
+            name={fullName}
+            initials={initials}
+            size="md"
+          />
 
           {!collapsed && (
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-semibold text-slate-800">
-                Your Profile
+                {fullName}
               </p>
-              <p className="text-[10px] text-slate-500">
-                Available
+              <p className="truncate text-[10px] text-slate-500">
+                {user.email}
               </p>
             </div>
           )}

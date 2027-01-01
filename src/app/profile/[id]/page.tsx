@@ -19,6 +19,7 @@ import {
   Info,
 } from "lucide-react";
 
+
 import { conversations } from "@/components/chat/chatData";
 import Avatar from "@/components/common/Avatar";
 
